@@ -1,0 +1,28 @@
+{% macro source_badge(source) -%}
+<span class="badge rounded-pill badge-source badge-source-{{ source }}">{{ source_label(source) }}</span>
+{%- endmacro %}
+
+{% macro relevance_badge(relevance) -%}
+<span class="badge text-bg-{{ RELEVANCE_BADGES.get(relevance, 'secondary') }}">{{ relevance_label(relevance) }}</span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+<span class="badge text-bg-{{ STATUS_BADGES.get(status, 'secondary') }}">{{ status_label(status) }}</span>
+{%- endmacro %}
+
+{% macro portal_badge(status) -%}
+<span class="badge rounded-pill portal-badge portal-{{ status }}">{{ portal_status_label(status) }}</span>
+{%- endmacro %}
+
+{% macro scan_badge(status) -%}
+<span class="badge text-bg-{{ SCAN_STATUS_BADGES.get(status, 'secondary') }}">
+    {% if status == 'running' %}<span class="spinner-border spinner-border-sm me-1"></span>{% endif %}
+    {{ SCAN_STATUS_LABELS.get(status, status) }}
+</span>
+{%- endmacro %}
+
+{% macro score_pill(score) -%}
+<span class="score-pill {% if score >= 80 %}score-high{% elif score >= 60 %}score-good{% elif score >= 40 %}score-review{% else %}score-low{% endif %}">
+    {{ score }}
+</span>
+{%- endmacro %}

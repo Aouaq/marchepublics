@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import source_badge %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow"><i class="bi bi-sliders2"></i> Personnalisation</div>
+        <h1 class="page-title">Règles de veille</h1>
+        <p class="page-subtitle">
+            Chaque profil définit les mots-clés recherchés, les critères de pertinence et les exclusions.
+        </p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="/rules/new"><i class="bi bi-plus-lg"></i> Nouveau profil</a>
+    </div>
+</div>
+
+<div class="alert alert-light border d-flex gap-3">
+    <i class="bi bi-lightbulb fs-5 text-warning"></i>
+    <div class="small">
+        <strong>Comment fonctionne le score ?</strong>
+        Une offre part de 60 points dès qu'un terme positif correspond. Chaque terme supplémentaire ajoute
+        8 points (maximum 24), une action détectée ajoute 5 points (maximum 10) et la catégorie ciblée
+        ajoute 5 points. Le seuil de notification est généralement fixé à 60 et le seuil de revue à 40.
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for rule in rules %}
+    <div class="col-12 col-xl-6">
+        <div class="card panel h-100 rule-card {% if not rule.enabled %}rule-disabled{% endif %}">
+            <div class="card-header d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <h2 class="panel-title mb-1">
+                        {{ rule.name }}
+                        {% if rule.enabled %}
+                        <span class="badge text-bg-success ms-1">Active</span>
+                        {% else %}
+                        <span class="badge text-bg-secondary ms-1">Désactivée</span>
+                        {% endif %}
+                    </h2>
+                    <div class="small text-secondary">{{ rule.description or 'Aucune description.' }}</div>
+                </div>
+                <div class="text-end">
+                    <div class="mini-stat">{{ alert_counts.get(rule.id, 0) }}</div>
+                    <div class="small text-secondary">alertes</div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    {% for source in rule.sources %}
+                    {{ source_badge(source) }}
+                    {% endfor %}
+                    <span class="badge text-bg-light">Seuil {{ rule.min_score }}</span>
+                    <span class="badge text-bg-light">Revue {{ rule.review_score }}</span>
+                    <span class="badge text-bg-light">{{ total_counts.get(rule.id, 0) }} correspondance(s)</span>
+                </div>
+
+                <div class="mb-2">
+                    <span class="detail-label">Termes positifs</span>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        {% for term in rule.includes[:8] %}
+                        <span class="badge term-badge">{{ term }}</span>
+                        {% endfor %}
+                        {% if rule.includes|length > 8 %}
+                        <span class="badge text-bg-light">+{{ rule.includes|length - 8 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="mb-2 small">
+                    <span class="text-secondary">Mots-clés portail :</span>
+                    {{ rule.search_terms|join(', ') or '—' }}
+                </div>
+                <div class="small">
+                    <span class="text-secondary">Exclusions :</span>
+                    {{ rule.excludes[:5]|join(', ') or 'Aucune' }}{% if rule.excludes|length > 5 %}…{% endif %}
+                </div>
+                {% if rule.regions or rule.min_budget is not none or rule.max_budget is not none %}
+                <div class="small mt-2">
+                    {% if rule.regions %}<span class="text-secondary">Régions :</span> {{ rule.regions|join(', ') }}. {% endif %}
+                    {% if rule.min_budget is not none or rule.max_budget is not none %}
+                    <span class="text-secondary">Budget :</span>
+                    {{ rule.min_budget|money if rule.min_budget is not none else '0' }}
+                    –
+                    {{ rule.max_budget|money if rule.max_budget is not none else '∞' }}
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-primary" href="/rules/{{ rule.id }}/edit">
+                    <i class="bi bi-pencil"></i> Modifier
+                </a>
+                <form method="post" action="/rules/{{ rule.id }}/dry-run">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">
+                        <i class="bi bi-eyedropper"></i> Test à blanc
+                    </button>
+                </form>
+                <form method="post" action="/rules/{{ rule.id }}/toggle">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">
+                        <i class="bi bi-{{ 'pause' if rule.enabled else 'play' }}"></i>
+                        {{ 'Désactiver' if rule.enabled else 'Activer' }}
+                    </button>
+                </form>
+                <form method="post" action="/rules/{{ rule.id }}/delete" class="ms-auto"
+                      data-confirm="Supprimer définitivement le profil « {{ rule.name }} » ?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card panel">
+            <div class="card-body empty-state">
+                <i class="bi bi-sliders2"></i>
+                <p class="mb-1">Aucun profil de veille configuré.</p>
+                <a class="btn btn-primary mt-2" href="/rules/new">Créer un profil</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

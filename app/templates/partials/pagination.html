@@ -1,0 +1,31 @@
+{% if pagination is defined and pagination.pages > 1 %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+    <div class="small text-secondary">
+        {{ pagination.total }} résultat{{ 's' if pagination.total != 1 else '' }} ·
+        page {{ pagination.page }} sur {{ pagination.pages }}
+    </div>
+    <nav aria-label="Pagination">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="{{ pagination.prev_url or '#' }}" aria-label="Page précédente">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+            {% for number, url in pagination.page_urls %}
+            <li class="page-item {% if number == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url }}">{{ number }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                <a class="page-link" href="{{ pagination.next_url or '#' }}" aria-label="Page suivante">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</div>
+{% elif pagination is defined %}
+<div class="small text-secondary mt-3">
+    {{ pagination.total }} résultat{{ 's' if pagination.total != 1 else '' }}
+</div>
+{% endif %}

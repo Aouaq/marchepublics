@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="login-shell">
+    <div class="card login-card shadow-lg">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="login-logo"><i class="bi bi-sun-fill"></i></div>
+                <h1 class="h4 mt-3 mb-1">{{ app_name }}</h1>
+                <p class="text-secondary mb-0">Veille des marchés publics au Maroc</p>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <form method="post" action="/login" autocomplete="on">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <div class="mb-3">
+                    <label class="form-label" for="email">Adresse e-mail</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input class="form-control" type="email" id="email" name="email" required
+                               autofocus autocomplete="username" placeholder="admin@example.com">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="password">Mot de passe</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input class="form-control" type="password" id="password" name="password" required
+                               autocomplete="current-password" placeholder="••••••••">
+                        <button class="btn btn-outline-secondary" type="button" data-toggle-password="#password"
+                                aria-label="Afficher ou masquer le mot de passe">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-lg w-100" type="submit">
+                    <i class="bi bi-box-arrow-in-right"></i> Se connecter
+                </button>
+            </form>
+
+            <p class="small text-secondary text-center mt-4 mb-0">
+                Le compte administrateur est créé au premier démarrage à partir des variables
+                <code>ADMIN_EMAIL</code> et <code>ADMIN_PASSWORD</code> du fichier <code>.env</code>.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

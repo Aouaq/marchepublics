@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow"><i class="bi bi-envelope-at"></i> Diffusion</div>
+        <h1 class="page-title">Emails &amp; notifications</h1>
+        <p class="page-subtitle">Alertes instantanées pour les nouvelles offres et digest quotidien des échéances.</p>
+    </div>
+    <div class="page-actions">
+        <form method="post" action="/emails/digest-now">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-outline-primary" type="submit">
+                <i class="bi bi-send"></i> Envoyer le digest maintenant
+            </button>
+        </form>
+        <form method="post" action="/emails/test" data-confirm="Envoyer un email de test ?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-primary" type="submit" {% if not smtp_ready %}disabled{% endif %}>
+                <i class="bi bi-envelope-check"></i> Email de test
+            </button>
+        </form>
+    </div>
+</div>
+
+{% if not smtp_ready %}
+<div class="alert alert-warning d-flex gap-3">
+    <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+    <div>
+        <strong>SMTP non configuré.</strong> {{ smtp_hint }}
+        Renseignez les variables <code>SMTP_*</code> dans le fichier <code>.env</code>, puis redémarrez l'application.
+        Le mot de passe SMTP n'est jamais stocké en base.
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-1">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-primary h-100">
+            <div class="stat-icon"><i class="bi bi-people"></i></div>
+            <div class="stat-value">{{ recipient_count }}</div>
+            <div class="stat-label">Destinataires enregistrés</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-success h-100">
+            <div class="stat-icon"><i class="bi bi-check2-all"></i></div>
+            <div class="stat-value">{{ sent_count }}</div>
+            <div class="stat-label">Notifications envoyées</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-warning h-100">
+            <div class="stat-icon"><i class="bi bi-exclamation-octagon"></i></div>
+            <div class="stat-value">{{ failed_count }}</div>
+            <div class="stat-label">Échecs d'envoi</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-neutral h-100">
+            <div class="stat-icon"><i class="bi bi-clock"></i></div>
+            <div class="stat-value stat-value-sm">{{ next_digest }}</div>
+            <div class="stat-label">Prochain digest</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-xl-5">
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-toggles"></i> Préférences d'envoi</h2>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/emails/settings">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="instant_email_enabled"
+                               name="instant_email_enabled" {% if instant_enabled %}checked{% endif %}>
+                        <label class="form-check-label" for="instant_email_enabled">
+                            <strong>Alertes instantanées</strong>
+                            <span class="d-block small text-secondary">
+                                Envoyées à la fin de chaque analyse pour les nouvelles offres pertinentes.
+                            </span>
+                        </label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="digest_enabled"
+                               name="digest_enabled" {% if digest_enabled %}checked{% endif %}>
+                        <label class="form-check-label" for="digest_enabled">
+                            <strong>Digest quotidien</strong>
+                            <span class="d-block small text-secondary">
+                                Récapitulatif des nouvelles offres et des échéances à 7 jours.
+                            </span>
+                        </label>
+                    </div>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Enregistrer</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-server"></i> Serveur SMTP</h2>
+            </div>
+            <div class="card-body small">
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Hôte</span>
+                    <span class="ref">{{ smtp_host or 'Non configuré' }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Port</span>
+                    <span>{{ smtp_port }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Expéditeur</span>
+                    <span class="ref">{{ smtp_from or 'Non configuré' }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Sécurité</span>
+                    <span>
+                        {% if smtp_ssl %}SSL
+                        {% elif smtp_starttls %}STARTTLS
+                        {% else %}Aucune{% endif %}
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">État</span>
+                    {% if smtp_ready %}
+                    <span class="badge text-bg-success">Prêt</span>
+                    {% else %}
+                    <span class="badge text-bg-warning">À configurer</span>
+                    {% endif %}
+                </div>
+                <p class="text-secondary mt-2 mb-0">
+                    La configuration SMTP se fait dans <code>.env</code>. Elle est volontairement non modifiable
+                    depuis l'interface pour éviter de stocker un mot de passe en clair dans la base.
+                </p>
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-person-plus"></i> Ajouter un destinataire</h2>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/emails/recipients/new">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="email">Adresse e-mail</label>
+                        <input class="form-control" type="email" id="email" name="email" required
+                               placeholder="adresse@exemple.ma">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="name">Nom affiché</label>
+                        <input class="form-control" id="name" name="name" maxlength="160" placeholder="Service achats">
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="active" name="active" checked>
+                            <label class="form-check-label" for="active">Actif</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="receive_instant" name="receive_instant" checked>
+                            <label class="form-check-label" for="receive_instant">Instantané</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="receive_digest" name="receive_digest" checked>
+                            <label class="form-check-label" for="receive_digest">Digest</label>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg"></i> Ajouter</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="card panel mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="panel-title mb-0"><i class="bi bi-people"></i> Destinataires</h2>
+                <span class="badge text-bg-light">{{ recipients|length }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle app-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Destinataire</th>
+                            <th>Canaux</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for recipient in recipients %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ recipient.name or 'Sans nom' }}</div>
+                                <div class="small ref">{{ recipient.email }}</div>
+                                <div class="mt-1">
+                                    {% if recipient.active %}
+                                    <span class="badge text-bg-success">Actif</span>
+                                    {% else %}
+                                    <span class="badge text-bg-secondary">Inactif</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="small">
+                                {% if recipient.receive_instant %}<span class="badge text-bg-light">Instantané</span>{% endif %}
+                                {% if recipient.receive_digest %}<span class="badge text-bg-light">Digest</span>{% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button class="btn btn-sm btn-outline-secondary" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#edit-recipient-{{ recipient.id }}"
+                                        aria-expanded="false" aria-controls="edit-recipient-{{ recipient.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="post" action="/emails/recipients/{{ recipient.id }}/delete" class="d-inline"
+                                      data-confirm="Supprimer le destinataire {{ recipient.email }} ?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr class="collapse-row">
+                            <td colspan="3" class="p-0 border-0">
+                                <div class="collapse" id="edit-recipient-{{ recipient.id }}">
+                                    <div class="p-3 bg-light-subtle border-bottom">
+                                        <form method="post" action="/emails/recipients/{{ recipient.id }}/edit"
+                                              class="row g-2 align-items-end">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                            <div class="col-md-5">
+                                                <label class="form-label small" for="email-{{ recipient.id }}">Adresse</label>
+                                                <input class="form-control form-control-sm" type="email"
+                                                       id="email-{{ recipient.id }}" name="email"
+                                                       value="{{ recipient.email }}" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label small" for="name-{{ recipient.id }}">Nom</label>
+                                                <input class="form-control form-control-sm" id="name-{{ recipient.id }}"
+                                                       name="name" value="{{ recipient.name }}" maxlength="160">
+                                            </div>
+                                            <div class="col-md-3 d-flex flex-wrap gap-2">
+                                                <div class="form-check form-check-sm">
+                                                    <input class="form-check-input" type="checkbox"
+                                                           id="active-{{ recipient.id }}" name="active"
+                                                           {% if recipient.active %}checked{% endif %}>
+                                                    <label class="form-check-label small" for="active-{{ recipient.id }}">Actif</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                           id="instant-{{ recipient.id }}" name="receive_instant"
+                                                           {% if recipient.receive_instant %}checked{% endif %}>
+                                                    <label class="form-check-label small" for="instant-{{ recipient.id }}">Instantané</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                           id="digest-{{ recipient.id }}" name="receive_digest"
+                                                           {% if recipient.receive_digest %}checked{% endif %}>
+                                                    <label class="form-check-label small" for="digest-{{ recipient.id }}">Digest</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-12">
+                                                <button class="btn btn-sm btn-primary" type="submit">
+                                                    <i class="bi bi-save"></i> Mettre à jour
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3">
+                                <div class="empty-state py-4">
+                                    <i class="bi bi-envelope-slash"></i>
+                                    <p class="mb-0">Aucun destinataire configuré.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="panel-title mb-0"><i class="bi bi-clock-history"></i> Journal des notifications</h2>
+                <span class="small text-secondary">60 dernières</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle app-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Destinataire</th>
+                            <th>Statut</th>
+                            <th class="d-none d-lg-table-cell">Sujet / erreur</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for notification in notifications %}
+                        <tr>
+                            <td class="text-nowrap small">{{ notification.created_at|localdt('%d/%m/%Y %H:%M') }}</td>
+                            <td><span class="badge text-bg-light">{{ notification.kind|notification_kind_label }}</span></td>
+                            <td class="small ref">{{ notification.recipient }}</td>
+                            <td>
+                                {% if notification.status == 'sent' %}
+                                <span class="badge text-bg-success">Envoyé</span>
+                                {% else %}
+                                <span class="badge text-bg-danger">Échec</span>
+                                {% endif %}
+                            </td>
+                            <td class="d-none d-lg-table-cell small text-secondary">
+                                {{ (notification.error or notification.subject)|truncate(90, True) }}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-secondary py-4">Aucune notification pour le moment.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

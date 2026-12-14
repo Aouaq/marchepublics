@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import source_badge, relevance_badge, status_badge, portal_badge, score_pill %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">
+            {% if forced_source == 'consultations' %}
+            <i class="bi bi-file-earmark-text"></i> Consultations
+            {% elif forced_source == 'bons_commande' %}
+            <i class="bi bi-receipt"></i> Bons de commande
+            {% else %}
+            <i class="bi bi-briefcase"></i> Toutes sources
+            {% endif %}
+        </div>
+        <h1 class="page-title">{{ page_title }}</h1>
+        <p class="page-subtitle">{{ page_subtitle or "Filtrez et suivez les offres collectées sur le portail." }}</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary"
+           href="/export/offers.csv{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+        <a class="btn btn-outline-primary" href="/rules">
+            <i class="bi bi-sliders2"></i> Règles
+        </a>
+    </div>
+</div>
+
+<div class="card panel mb-4">
+    <div class="card-body">
+        <form method="get" action="{{ request.url.path }}" class="row g-3 align-items-end">
+            <div class="col-12 col-lg-4">
+                <label class="form-label" for="q">Recherche</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input class="form-control" id="q" name="q" value="{{ filters.q }}"
+                           placeholder="Objet, référence, acheteur, lieu…">
+                </div>
+            </div>
+            {% if not forced_source %}
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label" for="source">Source</label>
+                <select class="form-select" id="source" name="source">
+                    <option value="">Toutes</option>
+                    {% for value, label in SOURCE_LABELS.items() %}
+                    <option value="{{ value }}" {% if filters.source == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label" for="relevance">Pertinence</label>
+                <select class="form-select" id="relevance" name="relevance">
+                    <option value="">Toutes</option>
+                    {% for value, label in RELEVANCE_LABELS.items() %}
+                    <option value="{{ value }}" {% if filters.relevance == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label" for="status">Statut</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Tous</option>
+                    {% for value, label in STATUS_LABELS.items() %}
+                    <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label" for="min_score">Score minimum</label>
+                <select class="form-select" id="min_score" name="min_score">
+                    <option value="">Aucun</option>
+                    {% for threshold in [40, 60, 70, 80, 90] %}
+                    <option value="{{ threshold }}" {% if filters.min_score == threshold|string %}selected{% endif %}>
+                        {{ threshold }} et +
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <button class="btn btn-link btn-sm px-0" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#advancedFilters" aria-expanded="false" aria-controls="advancedFilters">
+                    <i class="bi bi-funnel"></i> Filtres avancés
+                </button>
+            </div>
+            <div class="col-12 collapse {% if filters.category or filters.location or filters.buyer or filters.pub_from or filters.pub_to or filters.deadline_before or filters.hidden == '1' %}show{% endif %}"
+                 id="advancedFilters">
+                <div class="row g-3 pt-1">
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="category">Catégorie</label>
+                        <input class="form-control" id="category" name="category" value="{{ filters.category }}"
+                               placeholder="Travaux, Fournitures…">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="location">Lieu d'exécution</label>
+                        <input class="form-control" id="location" name="location" value="{{ filters.location }}"
+                               placeholder="Rabat, Casablanca…">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="buyer">Acheteur</label>
+                        <input class="form-control" id="buyer" name="buyer" value="{{ filters.buyer }}"
+                               placeholder="Ministère, commune…">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="sort">Tri</label>
+                        <select class="form-select" id="sort" name="sort">
+                            <option value="recent" {% if filters.sort == 'recent' %}selected{% endif %}>Publication récente</option>
+                            <option value="deadline" {% if filters.sort == 'deadline' %}selected{% endif %}>Échéance proche</option>
+                            <option value="score" {% if filters.sort == 'score' %}selected{% endif %}>Meilleur score</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="pub_from">Publiée depuis</label>
+                        <input class="form-control" type="date" id="pub_from" name="pub_from" value="{{ filters.pub_from }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="pub_to">Publiée jusqu'au</label>
+                        <input class="form-control" type="date" id="pub_to" name="pub_to" value="{{ filters.pub_to }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label" for="deadline_before">Échéance avant le</label>
+                        <input class="form-control" type="date" id="deadline_before" name="deadline_before"
+                               value="{{ filters.deadline_before }}">
+                    </div>
+                    <div class="col-6 col-md-3 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="hidden" name="hidden" value="1"
+                                   {% if filters.hidden == '1' %}checked{% endif %}>
+                            <label class="form-check-label" for="hidden">Inclure les offres faibles</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Appliquer</button>
+                <a class="btn btn-outline-secondary" href="{{ request.url.path }}">Réinitialiser</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card panel">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h2 class="panel-title mb-0"><i class="bi bi-table"></i> Offres</h2>
+            <div class="small text-secondary">{{ pagination.total }} résultat{{ 's' if pagination.total != 1 else '' }}</div>
+        </div>
+        <div class="small text-secondary">
+            <i class="bi bi-info-circle"></i> Les dates sont affichées en heure du Maroc
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle app-table mb-0">
+            <thead>
+                <tr>
+                    <th>Offre</th>
+                    <th class="d-none d-xl-table-cell">Acheteur / lieu</th>
+                    <th class="d-none d-md-table-cell">Publication</th>
+                    <th>Échéance</th>
+                    <th class="text-end">Score</th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for offer in offers %}
+                <tr>
+                    <td class="offer-cell">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            {{ source_badge(offer.source) }}
+                            {{ relevance_badge(offer.relevance) }}
+                            {% if offer.portal_status != 'active' %}{{ portal_badge(offer.portal_status) }}{% endif %}
+                        </div>
+                        <a class="offer-link" href="/offers/{{ offer.id }}">{{ offer.object or offer.reference }}</a>
+                        <div class="small text-secondary">
+                            <span class="ref">{{ offer.reference }}</span>
+                            {% if offer.category %} · {{ offer.category }}{% endif %}
+                        </div>
+                    </td>
+                    <td class="d-none d-xl-table-cell">
+                        <div class="small">{{ offer.buyer|truncate(60, True) or '—' }}</div>
+                        <div class="small text-secondary"><i class="bi bi-geo-alt"></i> {{ offer.location or '—' }}</div>
+                    </td>
+                    <td class="d-none d-md-table-cell">
+                        <span class="small">{{ offer.publication_at|localdt('%d/%m/%Y') }}</span>
+                    </td>
+                    <td>
+                        <span class="deadline-badge tone-{{ offer.deadline_at|deadline_tone }}">
+                            {{ offer.deadline_at|deadline_hint }}
+                        </span>
+                        <div class="small text-secondary">{{ offer.deadline_at|localdt('%d/%m/%Y %H:%M') }}</div>
+                    </td>
+                    <td class="text-end">{{ score_pill(offer.score) }}</td>
+                    <td>{{ status_badge(offer.status) }}</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-secondary" href="/offers/{{ offer.id }}"
+                           aria-label="Voir l'offre">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <p class="mb-1">Aucune offre ne correspond à ces critères.</p>
+                            <p class="small text-secondary mb-0">
+                                Modifiez les filtres ou lancez une analyse depuis la vue d'ensemble.
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination %}
+    <div class="card-body pt-2">
+        {% include "partials/pagination.html" %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

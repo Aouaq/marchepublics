@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="/rules">Règles de veille</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ 'Modification' if rule.id else 'Création' }}</li>
+            </ol>
+        </nav>
+        <h1 class="page-title">{{ page_title }}</h1>
+        <p class="page-subtitle">Les modifications sont appliquées aux offres déjà enregistrées après enregistrement.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="/rules"><i class="bi bi-arrow-left"></i> Annuler</a>
+    </div>
+</div>
+
+{% if errors %}
+<div class="alert alert-danger">
+    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> Corrigez les points suivants :</div>
+    <ul class="mb-0">
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" action="{{ form_action }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="card panel mb-4">
+                <div class="card-header">
+                    <h2 class="panel-title mb-0"><i class="bi bi-card-heading"></i> Identité du profil</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label" for="name">Nom du profil <span class="text-danger">*</span></label>
+                            <input class="form-control" id="name" name="name" required maxlength="160"
+                                   value="{{ rule.name }}" placeholder="Ex. Solaire & photovoltaïque">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled"
+                                       {% if rule.enabled %}checked{% endif %}>
+                                <label class="form-check-label" for="enabled">Profil actif</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="description">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="2"
+                                      placeholder="Objectif du profil, périmètre métier…">{{ rule.description or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card panel mb-4">
+                <div class="card-header">
+                    <h2 class="panel-title mb-0"><i class="bi bi-search"></i> Recherche sur le portail</h2>
+                </div>
+                <div class="card-body">
+                    <label class="form-label" for="search_terms">Mots-clés envoyés au portail</label>
+                    <textarea class="form-control font-monospace" id="search_terms" name="search_terms" rows="4"
+                              placeholder="solaire&#10;photovoltaique&#10;panneau solaire">{% for term in rule.search_terms %}{{ term }}
+{% endfor %}</textarea>
+                    <div class="form-text">
+                        Un mot-clé par ligne. Utilisez des termes larges et sans accents si possible.
+                        Si vide, les trois premiers termes positifs sont utilisés.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card panel mb-4">
+                <div class="card-header">
+                    <h2 class="panel-title mb-0"><i class="bi bi-check2-circle"></i> Correspondances</h2>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="includes">Termes positifs <span class="text-danger">*</span></label>
+                        <textarea class="form-control font-monospace" id="includes" name="includes" rows="6"
+                                  placeholder="photovoltaique&#10;panneau solaire&#10;climatisation">{% for term in rule.includes %}{{ term }}
+{% endfor %}</textarea>
+                        <div class="form-text">
+                            La recherche ignore les accents, la casse et la ponctuation. Un terme présent dans
+                            l'objet, la référence, la description ou la catégorie déclenche le profil.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="excludes">Termes d'exclusion</label>
+                        <textarea class="form-control font-monospace" id="excludes" name="excludes" rows="5"
+                                  placeholder="informatique&#10;carburant">{% for term in rule.excludes %}{{ term }}
+{% endfor %}</textarea>
+                        <div class="form-text">
+                            Si l'un de ces termes apparaît, l'offre est écartée de ce profil, même si un terme
+                            positif correspond.
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="actions">Actions valorisées</label>
+                            <textarea class="form-control font-monospace" id="actions" name="actions" rows="4">{% for term in rule.actions %}{{ term }}
+{% endfor %}</textarea>
+                            <div class="form-text">Chaque action trouvée ajoute 5 points.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="categories">Catégories ciblées</label>
+                            <textarea class="form-control font-monospace" id="categories" name="categories" rows="4">{% for term in rule.categories %}{{ term }}
+{% endfor %}</textarea>
+                            <div class="form-text">Une catégorie correspondante ajoute 5 points.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card panel">
+                <div class="card-header">
+                    <h2 class="panel-title mb-0"><i class="bi bi-funnel"></i> Restrictions facultatives</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="regions">Régions / lieux acceptés</label>
+                            <textarea class="form-control" id="regions" name="regions" rows="3"
+                                      placeholder="Rabat&#10;Casablanca">{% for term in rule.regions %}{{ term }}
+{% endfor %}</textarea>
+                            <div class="form-text">Un mot-clé par ligne. Vide = toutes les régions.</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="min_budget">Budget minimum (MAD)</label>
+                            <input class="form-control" id="min_budget" name="min_budget" inputmode="decimal"
+                                   value="{{ rule.min_budget if rule.min_budget is not none else '' }}" placeholder="0">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="max_budget">Budget maximum (MAD)</label>
+                            <input class="form-control" id="max_budget" name="max_budget" inputmode="decimal"
+                                   value="{{ rule.max_budget if rule.max_budget is not none else '' }}" placeholder="Illimité">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card panel mb-4">
+                <div class="card-header">
+                    <h2 class="panel-title mb-0"><i class="bi bi-columns-gap"></i> Sources</h2>
+                </div>
+                <div class="card-body">
+                    {% for value, label in SOURCE_LABELS.items() %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="source-{{ value }}" name="sources"
+                               value="{{ value }}" {% if value in rule.sources %}checked{% endif %}>
+                        <label class="form-check-label" for="source-{{ value }}">{{ label }}</label>
+                    </div>
+                    {% endfor %}
+                    {% if not rule.sources %}<div class="small text-danger">Sélectionnez au moins une source.</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="card panel mb-4">
+                <div class="card-header">
+                    <h2 class="panel-title mb-0"><i class="bi bi-sliders"></i> Seuils</h2>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="min_score">Seuil de notification</label>
+                        <input class="form-control" type="number" id="min_score" name="min_score" min="0" max="100"
+                               value="{{ rule.min_score }}" required>
+                        <div class="form-text">Score minimum pour les emails instantanés (défaut 60).</div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="review_score">Seuil de revue</label>
+                        <input class="form-control" type="number" id="review_score" name="review_score" min="0" max="100"
+                               value="{{ rule.review_score }}" required>
+                        <div class="form-text">Score minimum pour apparaître dans la liste « À examiner » (défaut 40).</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card panel">
+                <div class="card-body d-grid gap-2">
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        <i class="bi bi-save"></i> Enregistrer le profil
+                    </button>
+                    <a class="btn btn-outline-secondary" href="/rules">Annuler</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

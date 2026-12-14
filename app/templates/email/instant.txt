@@ -1,0 +1,18 @@
+{{ app_name }} — Nouvelles offres pertinentes
+{% if recipient_name %}Bonjour {{ recipient_name }},
+{% endif %}
+{{ offers|length }} nouvelle(s) offre(s) détectée(s) par l'analyse #{{ scan.id }}.
+
+{% for offer in offers %}
+- [{{ offer.score }}] {{ offer.object or offer.reference }}
+  {{ offer.source|source_label }} · {{ offer.reference }}{% if offer.buyer %} · {{ offer.buyer }}{% endif %}
+  Échéance : {{ offer.deadline_at|localdt('%d/%m/%Y à %H:%M') }} ({{ offer.deadline_at|deadline_hint }})
+  Fiche : {{ base_url }}/offers/{{ offer.id }}
+  Portail : {{ offer.url }}
+{% if offer.match_summary %}  Correspondance : {{ offer.match_summary }}
+{% endif %}
+{% endfor %}
+Tableau de bord : {{ base_url }}/offers
+Préférences : {{ base_url }}/settings
+
+Email automatique — {{ generated_at.strftime('%d/%m/%Y %H:%M') }} (heure du Maroc).

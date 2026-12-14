@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import source_badge, relevance_badge, status_badge, scan_badge, score_pill %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow"><i class="bi bi-broadcast-pin"></i> Veille automatique</div>
+        <h1 class="page-title">Vue d'ensemble</h1>
+        <p class="page-subtitle">
+            Les nouvelles opportunités solaires, CVC et énergétiques repérées sur le portail.
+        </p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="/emails">
+            <i class="bi bi-envelope-at"></i> Emails
+        </a>
+        <form method="post" action="/scans/now">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-primary" type="submit" {% if scan_running %}disabled{% endif %}>
+                {% if scan_running %}
+                <span class="spinner-border spinner-border-sm me-1"></span> Analyse en cours
+                {% else %}
+                <i class="bi bi-search"></i> Lancer une analyse
+                {% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+
+{% if not backfill_done %}
+<div class="alert alert-info d-flex gap-3 align-items-start">
+    <i class="bi bi-info-circle-fill fs-4"></i>
+    <div>
+        {% if initial_import %}
+        <strong>Premier import en attente.</strong>
+        Lancez une analyse pour récupérer les offres des 30 derniers jours.
+        {% else %}
+        <strong>Import initial en cours.</strong>
+        L'analyse reprend automatiquement la fenêtre des 30 derniers jours à chaque scan,
+        jusqu'à ce que toutes les fiches soient traitées.
+        {% endif %}
+        Aucun email instantané n'est envoyé pendant cette phase afin d'éviter un afflux de
+        notifications ; le digest quotidien reste actif.
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-1">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-primary h-100">
+            <div class="stat-icon"><i class="bi bi-stars"></i></div>
+            <div class="stat-value">{{ new_today }}</div>
+            <div class="stat-label">Nouvelles pertinentes aujourd'hui</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-success h-100">
+            <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+            <div class="stat-value">{{ active_relevant }}</div>
+            <div class="stat-label">Offres pertinentes encore ouvertes</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-warning h-100">
+            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-value">{{ deadlines_7d }}</div>
+            <div class="stat-label">Échéances dans les 7 jours</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-neutral h-100">
+            <div class="stat-icon"><i class="bi bi-archive"></i></div>
+            <div class="stat-value">{{ total_offers }}</div>
+            <div class="stat-label">Offres suivies au total</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-xl-8">
+        <div class="card panel h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div>
+                    <h2 class="panel-title mb-0"><i class="bi bi-lightning-charge"></i> Dernières offres repérées</h2>
+                    <div class="small text-secondary">Triées par date de détection</div>
+                </div>
+                <a class="btn btn-sm btn-outline-primary" href="/offers?relevance=alert">Tout voir</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Offre</th>
+                            <th class="d-none d-lg-table-cell">Lieu</th>
+                            <th>Échéance</th>
+                            <th class="text-end">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for offer in latest_offers %}
+                        <tr>
+                            <td>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    {{ source_badge(offer.source) }}
+                                    {{ relevance_badge(offer.relevance) }}
+                                    {{ status_badge(offer.status) }}
+                                </div>
+                                <a class="offer-link" href="/offers/{{ offer.id }}">{{ offer.object or offer.reference }}</a>
+                                <div class="small text-secondary">
+                                    <span class="ref">{{ offer.reference }}</span>
+                                    {% if offer.buyer %} · {{ offer.buyer|truncate(70, True) }}{% endif %}
+                                </div>
+                            </td>
+                            <td class="d-none d-lg-table-cell">
+                                <span class="small"><i class="bi bi-geo-alt"></i> {{ offer.location or '—' }}</span>
+                            </td>
+                            <td>
+                                <span class="deadline-badge tone-{{ offer.deadline_at|deadline_tone }}">
+                                    {{ offer.deadline_at|deadline_hint }}
+                                </span>
+                                <div class="small text-secondary">{{ offer.deadline_at|localdt('%d/%m/%Y %H:%M') }}</div>
+                            </td>
+                            <td class="text-end">{{ score_pill(offer.score) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <i class="bi bi-inbox"></i>
+                                    <p class="mb-1">Aucune offre pertinente pour le moment.</p>
+                                    <p class="small text-secondary mb-0">
+                                        Lancez une analyse ou ajustez vos profils de veille.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-alarm"></i> Échéances proches</h2>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for offer in upcoming %}
+                <a class="list-group-item list-group-item-action deadline-row" href="/offers/{{ offer.id }}">
+                    <div class="d-flex justify-content-between gap-2">
+                        <span class="deadline-date">{{ offer.deadline_at|localdt('%d/%m') }}</span>
+                        <span class="deadline-badge tone-{{ offer.deadline_at|deadline_tone }}">
+                            {{ offer.deadline_at|deadline_hint }}
+                        </span>
+                    </div>
+                    <div class="fw-semibold mt-1">{{ offer.object|truncate(80, True) }}</div>
+                    <div class="small text-secondary">{{ offer.buyer|truncate(55, True) }}</div>
+                </a>
+                {% else %}
+                <div class="list-group-item text-center text-secondary py-4">
+                    Aucune échéance dans les prochains jours.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card panel mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="panel-title mb-0"><i class="bi bi-arrow-repeat"></i> Dernière analyse</h2>
+                <a class="small" href="/scans">Historique</a>
+            </div>
+            <div class="card-body">
+                {% if last_scan %}
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    {{ scan_badge(last_scan.status) }}
+                    <span class="small text-secondary">{{ last_scan.started_at|localdt }}</span>
+                </div>
+                <p class="mb-2">{{ last_scan.message or 'Analyse terminée.' }}</p>
+                <div class="row text-center g-2 small">
+                    <div class="col-4"><div class="mini-stat">{{ last_scan.candidates }}</div><div class="text-secondary">candidates</div></div>
+                    <div class="col-4"><div class="mini-stat">{{ last_scan.new_offers }}</div><div class="text-secondary">nouvelles</div></div>
+                    <div class="col-4"><div class="mini-stat">{{ last_scan.error_count }}</div><div class="text-secondary">erreurs</div></div>
+                </div>
+                {% else %}
+                <p class="text-secondary mb-0">Aucune analyse n'a encore été exécutée.</p>
+                {% endif %}
+                <hr>
+                <div class="d-flex justify-content-between small">
+                    <span class="text-secondary">Prochaine analyse</span>
+                    <span class="fw-semibold">{{ next_scan }}</span>
+                </div>
+                <div class="d-flex justify-content-between small mt-1">
+                    <span class="text-secondary">Prochain digest</span>
+                    <span class="fw-semibold">{{ next_digest }}</span>
+                </div>
+                {% if last_success %}
+                <div class="small text-secondary mt-2">
+                    Dernier succès : {{ last_success.strftime('%d/%m/%Y à %H:%M') }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="panel-title mb-0"><i class="bi bi-envelope-check"></i> Notifications</h2>
+                <a class="small" href="/emails">Configurer</a>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between small mb-2">
+                    <span class="text-secondary">SMTP</span>
+                    {% if smtp_ready %}
+                    <span class="badge text-bg-success">Configuré</span>
+                    {% else %}
+                    <span class="badge text-bg-warning">À configurer</span>
+                    {% endif %}
+                </div>
+                <div class="d-flex justify-content-between small mb-2">
+                    <span class="text-secondary">Destinataires actifs</span>
+                    <span class="fw-semibold">{{ recipient_count }}</span>
+                </div>
+                <div class="d-flex justify-content-between small">
+                    <span class="text-secondary">Dernier envoi</span>
+                    <span class="fw-semibold">
+                        {% if last_notification and last_notification.sent_at %}
+                        {{ last_notification.sent_at|localdt }}
+                        {% else %}—{% endif %}
+                    </span>
+                </div>
+                {% if recent_notifications %}
+                <hr>
+                <ul class="list-unstyled small mb-0 notification-list">
+                    {% for notification in recent_notifications[:4] %}
+                    <li class="d-flex justify-content-between gap-2 py-1">
+                        <span>
+                            <i class="bi bi-dot"></i>
+                            {{ notification.kind|notification_kind_label }}
+                            {% if notification.recipient %}<span class="text-secondary">· {{ notification.recipient }}</span>{% endif %}
+                        </span>
+                        <span class="badge {{ 'text-bg-success' if notification.status == 'sent' else 'text-bg-danger' }}">
+                            {{ NOTIFICATION_STATUS_LABELS.get(notification.status, notification.status) }}
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <div class="card panel">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon stat-icon-sm"><i class="bi bi-file-earmark-text"></i></div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">Consultations</div>
+                    <div class="small text-secondary">{{ source_counts.get('consultations', 0) }} offre(s) suivie(s)</div>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" href="/consultations">Ouvrir</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card panel">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon stat-icon-sm"><i class="bi bi-receipt"></i></div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">Bons de commande</div>
+                    <div class="small text-secondary">{{ source_counts.get('bons_commande', 0) }} offre(s) suivie(s)</div>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" href="/bons-commande">Ouvrir</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

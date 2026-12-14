@@ -1,0 +1,25 @@
+{{ app_name }} — Digest du {{ generated_at.strftime('%d/%m/%Y') }}
+{% if recipient_name %}Bonjour {{ recipient_name }},
+{% endif %}
+{{ new_offers|length }} nouvelle(s) offre(s) pertinente(s), {{ closing_offers|length }} échéance(s) à 7 jours.
+
+{% if new_offers %}
+NOUVELLES OPPORTUNITÉS
+{% for offer in new_offers %}
+- [{{ offer.score }}] {{ offer.object or offer.reference }}
+  {{ offer.source|source_label }} · {{ offer.reference }}{% if offer.buyer %} · {{ offer.buyer }}{% endif %}
+  Échéance : {{ offer.deadline_at|localdt('%d/%m/%Y %H:%M') }}
+  Fiche : {{ base_url }}/offers/{{ offer.id }}
+{% endfor %}
+{% endif %}
+{% if closing_offers %}
+ÉCHÉANCES PROCHES
+{% for offer in closing_offers %}
+- {{ offer.deadline_at|localdt('%d/%m/%Y %H:%M') }} ({{ offer.deadline_at|deadline_hint }}) — {{ offer.object|truncate(90, True) or offer.reference }}
+  {{ base_url }}/offers/{{ offer.id }}
+{% endfor %}
+{% endif %}
+Tableau de bord : {{ base_url }}/offers
+Préférences : {{ base_url }}/settings
+
+Email automatique — {{ generated_at.strftime('%d/%m/%Y %H:%M') }} (heure du Maroc).

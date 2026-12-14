@@ -1,0 +1,31 @@
+{% extends "email/base.html" %}
+
+{% block content %}
+<h1 style="margin:0 0 8px 0;font-size:20px;color:#b42318;">Alerte : trois analyses consécutives en échec</h1>
+<p style="margin:0 0 18px 0;font-size:13px;line-height:1.6;color:#475467;">
+    La veille n'a pas pu interroger le portail lors des trois dernières analyses. Vérifiez la connectivité,
+    les éventuelles modifications du portail ou les journaux de l'application.
+</p>
+
+{% for item in scans %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+       style="margin:0 0 10px 0;border:1px solid #f3d2d2;border-left:4px solid #b42318;border-radius:8px;">
+    <tr>
+        <td style="padding:12px 14px;font-size:12px;line-height:1.6;color:#344054;">
+            <strong>Analyse #{{ item.id }}</strong> — {{ item.started_at|localdt('%d/%m/%Y %H:%M') }}<br>
+            {{ item.message or 'Échec sans message.' }}<br>
+            <span style="color:#667085;">Erreurs : {{ item.error_count }} · Déclencheur : {{ item.trigger }}</span>
+        </td>
+    </tr>
+</table>
+{% endfor %}
+
+{% if last_scan.errors %}
+<div style="margin-top:12px;padding:12px 14px;background-color:#fff5f5;border-radius:8px;font-family:Consolas,monospace;font-size:11px;color:#7a271a;white-space:pre-wrap;">{{ last_scan.errors|truncate(1500, True) }}</div>
+{% endif %}
+
+<p style="margin:16px 0 0 0;font-size:12px;color:#667085;">
+    Consultez <a href="{{ base_url }}/scans" style="color:#0e7c86;">l'historique des analyses</a>
+    et les journaux dans <code>data/logs/app.log</code>.
+</p>
+{% endblock %}

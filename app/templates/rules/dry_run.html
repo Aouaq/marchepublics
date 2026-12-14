@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import source_badge, relevance_badge, score_pill %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="/rules">Règles de veille</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Test à blanc</li>
+            </ol>
+        </nav>
+        <h1 class="page-title">Test à blanc — {{ rule.name }}</h1>
+        <p class="page-subtitle">
+            Évaluation de {{ evaluated }} offre(s) des 30 derniers jours avec ce profil, sans modifier la base.
+        </p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="/rules"><i class="bi bi-arrow-left"></i> Retour</a>
+        <a class="btn btn-primary" href="/rules/{{ rule.id }}/edit"><i class="bi bi-pencil"></i> Modifier</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-2">
+    {% for key, label, tone in [('alert', 'Alertes', 'success'), ('review', 'À examiner', 'warning'), ('hidden', 'Faibles', 'secondary'), ('excluded', 'Exclues', 'danger'), ('none', 'Sans correspondance', 'light')] %}
+    <div class="col-6 col-xl">
+        <div class="card panel text-center h-100">
+            <div class="card-body py-3">
+                <div class="mini-stat text-{{ tone if tone != 'light' else 'secondary' }}">{{ counts.get(key, 0) }}</div>
+                <div class="small text-secondary">{{ label }}</div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card panel">
+    <div class="card-header">
+        <h2 class="panel-title mb-0"><i class="bi bi-list-check"></i> Meilleures correspondances</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle app-table mb-0">
+            <thead>
+                <tr>
+                    <th>Offre</th>
+                    <th class="d-none d-lg-table-cell">Source</th>
+                    <th>Résultat</th>
+                    <th class="text-end">Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for offer, result in results %}
+                <tr>
+                    <td>
+                        <a class="offer-link" href="/offers/{{ offer.id }}">{{ offer.object or offer.reference }}</a>
+                        <div class="small text-secondary">
+                            {{ offer.reference }}{% if offer.buyer %} · {{ offer.buyer|truncate(60, True) }}{% endif %}
+                        </div>
+                    </td>
+                    <td class="d-none d-lg-table-cell">{{ source_badge(offer.source) }}</td>
+                    <td>
+                        {% if result.excluded %}
+                        <span class="badge text-bg-danger">Exclue</span>
+                        <div class="small text-secondary">{{ result.explanation }}</div>
+                        {% else %}
+                        {{ relevance_badge(result.relevance) }}
+                        <div class="small text-secondary">{{ result.explanation }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">{{ score_pill(result.score) }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">
+                        <div class="empty-state">
+                            <i class="bi bi-search"></i>
+                            <p class="mb-0">Aucune offre ne correspond à ce profil sur la période.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+.git
+.gitignore
+.venv
+.env
+.pytest_cache
+__pycache__
+*.py[cod]
+*.log
+data
+tests
+run.ps1
+run.cmd

@@ -1,0 +1,15 @@
+{{ app_name }} — ALERTE : trois analyses consécutives en échec
+
+La veille n'a pas pu interroger le portail lors des trois dernières analyses.
+
+{% for item in scans %}
+Analyse #{{ item.id }} — {{ item.started_at|localdt('%d/%m/%Y %H:%M') }}
+{{ item.message or 'Échec sans message.' }}
+Erreurs : {{ item.error_count }} · Déclencheur : {{ item.trigger }}
+{% endfor %}
+
+{% if last_scan.errors %}Dernières erreurs :
+{{ last_scan.errors|truncate(1500, True) }}
+{% endif %}
+Historique : {{ base_url }}/scans
+Journaux : data/logs/app.log

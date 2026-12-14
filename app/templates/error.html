@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="error-shell">
+    <div class="card shadow-sm error-card">
+        <div class="card-body p-4 p-md-5 text-center">
+            <div class="error-code">{{ status_code }}</div>
+            <h1 class="h4 mt-2">Un problème est survenu</h1>
+            <p class="text-secondary">{{ message }}</p>
+            <div class="d-flex justify-content-center gap-2 mt-4">
+                <a class="btn btn-primary" href="/"><i class="bi bi-house"></i> Vue d'ensemble</a>
+                <a class="btn btn-outline-secondary" href="/" data-back>
+                    <i class="bi bi-arrow-left"></i> Revenir en arrière
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+<div class="card panel mb-4" id="offer-status-panel">
+    <div class="card-header">
+        <h2 class="panel-title mb-0"><i class="bi bi-check2-square"></i> Suivi de l'offre</h2>
+    </div>
+    <div class="card-body">
+        <form method="post" action="/offers/{{ offer.id }}/status"
+              hx-post="/offers/{{ offer.id }}/status"
+              hx-target="#offer-status-panel" hx-swap="outerHTML">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="mb-3">
+                <label class="form-label" for="status-{{ offer.id }}">Statut interne</label>
+                <select class="form-select" id="status-{{ offer.id }}" name="status">
+                    {% for value, label in STATUS_LABELS.items() %}
+                    {% if value in statuses %}
+                    <option value="{{ value }}" {% if offer.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="notes-{{ offer.id }}">Notes personnelles</label>
+                <textarea class="form-control" id="notes-{{ offer.id }}" name="notes" rows="4"
+                          placeholder="Contact, décision, pièces à préparer…">{{ offer.notes or '' }}</textarea>
+            </div>
+            <button class="btn btn-primary w-100" type="submit">
+                <i class="bi bi-save"></i> Enregistrer
+            </button>
+            <div class="small text-secondary text-center mt-2">
+                Enregistré automatiquement sans rechargement.
+            </div>
+        </form>
+    </div>
+</div>

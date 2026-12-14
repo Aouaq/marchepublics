@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import scan_badge, source_badge %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="/scans">Analyses</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Analyse #{{ scan.id }}</li>
+            </ol>
+        </nav>
+        <div class="mb-2">{{ scan_badge(scan.status) }}</div>
+        <h1 class="page-title">Analyse #{{ scan.id }}</h1>
+        <p class="page-subtitle">{{ scan.message or 'Détail de l’analyse.' }}</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="/scans"><i class="bi bi-arrow-left"></i> Retour</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-2">
+    {% for value, label in [('candidates', 'Candidates'), ('new_offers', 'Nouvelles offres'), ('updated_offers', 'Mises à jour'), ('details_fetched', 'Fiches détaillées'), ('pages', 'Pages parcourues'), ('error_count', 'Erreurs')] %}
+    <div class="col-6 col-xl-2">
+        <div class="card panel text-center h-100">
+            <div class="card-body py-3">
+                <div class="mini-stat">{{ scan|attr(value) }}</div>
+                <div class="small text-secondary">{{ label }}</div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <div class="card panel h-100">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-info-circle"></i> Informations</h2>
+            </div>
+            <div class="card-body small">
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Déclencheur</span>
+                    <span>{{ TRIGGER_LABELS.get(scan.trigger, scan.trigger) }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Démarrée le</span>
+                    <span>{{ scan.started_at|localdt }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Terminée le</span>
+                    <span>{{ scan.finished_at|localdt }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Durée</span>
+                    <span>{{ scan.started_at|duration(scan.finished_at) }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Fenêtre de publication</span>
+                    <span>
+                        {{ scan.window_start|localdt('%d/%m/%Y') }}
+                        → {{ scan.window_end|localdt('%d/%m/%Y') }}
+                    </span>
+                </div>
+                <hr>
+                <div class="detail-label mb-1">Sources</div>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for source in scan.sources or [] %}{{ source_badge(source) }}{% endfor %}
+                </div>
+                {% if scan.terms %}
+                <div class="detail-label mt-3 mb-1">Mots-clés recherchés</div>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for term in scan.terms %}<span class="badge term-badge">{{ term }}</span>{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="card panel h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="panel-title mb-0"><i class="bi bi-exclamation-triangle"></i> Journal des erreurs</h2>
+                {% if scan.error_count %}
+                <span class="badge text-bg-warning">{{ scan.error_count }}</span>
+                {% else %}
+                <span class="badge text-bg-success">Aucune</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if scan.errors %}
+                <pre class="error-log">{{ scan.errors }}</pre>
+                {% else %}
+                <div class="text-center text-secondary py-4">
+                    <i class="bi bi-check2-circle fs-2 text-success"></i>
+                    <p class="mb-0 mt-2">Cette analyse n'a signalé aucune erreur.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

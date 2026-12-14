@@ -1,0 +1,10 @@
+{{ app_name }} — Email de test
+
+Si vous recevez ce message, la configuration SMTP fonctionne.
+
+Destinataire : {{ recipient }}
+Serveur : {{ smtp_host }}
+Expéditeur : {{ sender }}
+Date : {{ timestamp.strftime('%d/%m/%Y %H:%M:%S') }}
+
+Aucun email de veille n'est déclenché par ce test.

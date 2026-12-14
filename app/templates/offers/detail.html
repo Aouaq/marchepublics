@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import source_badge, relevance_badge, status_badge, portal_badge, score_pill %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="/offers">Offres</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ offer.reference or 'Détail' }}</li>
+            </ol>
+        </nav>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            {{ source_badge(offer.source) }}
+            {{ relevance_badge(offer.relevance) }}
+            {{ status_badge(offer.status) }}
+            {{ portal_badge(offer.portal_status) }}
+        </div>
+        <h1 class="page-title">{{ offer.object or 'Objet non communiqué' }}</h1>
+        <p class="page-subtitle">
+            Référence <span class="ref">{{ offer.reference or '—' }}</span>
+            {% if offer.buyer %} · {{ offer.buyer }}{% endif %}
+        </p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="/offers">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+        {% if offer.url %}
+        <a class="btn btn-primary" href="{{ offer.url }}" target="_blank" rel="noopener noreferrer">
+            <i class="bi bi-box-arrow-up-right"></i> Voir sur le portail
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card panel mb-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        {{ score_pill(offer.score) }}
+                        <div>
+                            <div class="fw-semibold">Score de pertinence</div>
+                            <div class="small text-secondary">{{ offer.match_summary or 'Aucune correspondance détaillée.' }}</div>
+                        </div>
+                    </div>
+                    <span class="deadline-badge tone-{{ offer.deadline_at|deadline_tone }} fs-6">
+                        <i class="bi bi-hourglass-split"></i> {{ offer.deadline_at|deadline_hint }}
+                    </span>
+                </div>
+
+                <h2 class="panel-title"><i class="bi bi-info-circle"></i> Informations</h2>
+                <div class="row g-3 detail-grid">
+                    <div class="col-sm-6">
+                        <div class="detail-label">Acheteur public</div>
+                        <div class="detail-value">{{ offer.buyer or '—' }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-label">Catégorie principale</div>
+                        <div class="detail-value">{{ offer.category or '—' }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-label">Lieu d'exécution</div>
+                        <div class="detail-value">{{ offer.location or '—' }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-label">Procédure</div>
+                        <div class="detail-value">{{ offer.procedure or '—' }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-label">Date de publication</div>
+                        <div class="detail-value">{{ offer.publication_at|localdt }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-label">Date limite</div>
+                        <div class="detail-value">{{ offer.deadline_at|localdt }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-label">Estimation</div>
+                        <div class="detail-value">{{ offer.estimate|money(offer.currency) }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-label">Détectée le</div>
+                        <div class="detail-value">{{ offer.first_seen_at|localdt }}</div>
+                    </div>
+                </div>
+
+                {% if offer.description %}
+                <hr>
+                <h2 class="panel-title"><i class="bi bi-card-text"></i> Description</h2>
+                <div class="description-box">{{ offer.description|nl2br }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-bullseye"></i> Correspondances avec vos profils</h2>
+            </div>
+            <div class="card-body">
+                {% if matches %}
+                <div class="vstack gap-3">
+                    {% for match in matches %}
+                    <div class="match-card">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <div>
+                                <div class="fw-semibold">{{ match.rule.name if match.rule else 'Profil supprimé' }}</div>
+                                <div class="small text-secondary">{{ match.explanation }}</div>
+                            </div>
+                            <div class="text-end">
+                                {{ score_pill(match.score) }}
+                                <div class="mt-1">{{ relevance_badge(match.relevance) }}</div>
+                            </div>
+                        </div>
+                        {% if match.matched_terms %}
+                        <div class="mt-2 d-flex flex-wrap gap-1">
+                            {% for term in match.matched_terms %}
+                            <span class="badge term-badge">{{ term }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% if match.excluded_terms %}
+                        <div class="small text-danger mt-1">
+                            Termes d'exclusion : {{ match.excluded_terms|join(', ') }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-secondary mb-0">Aucune correspondance enregistrée pour cette offre.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-paperclip"></i> Pièces et documents</h2>
+            </div>
+            <div class="card-body">
+                {% if offer.documents %}
+                <div class="list-group list-group-flush">
+                    {% for document in offer.documents %}
+                    <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 px-0">
+                        <div>
+                            <i class="bi bi-file-earmark-arrow-down"></i>
+                            <span class="fw-semibold">{{ document.label }}</span>
+                            <span class="badge text-bg-light ms-1">{{ document.kind }}</span>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ document.url }}" target="_blank"
+                           rel="noopener noreferrer">
+                            Ouvrir <i class="bi bi-box-arrow-up-right"></i>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="small text-secondary mb-0 mt-2">
+                    Les documents ne sont jamais téléchargés automatiquement : chaque ouverture se fait sur le portail.
+                </p>
+                {% else %}
+                <p class="text-secondary mb-0">Aucun document n'est référencé sur la fiche.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        {% include "partials/offer_status.html" %}
+
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-person-lines-fill"></i> Contacts</h2>
+            </div>
+            <div class="card-body">
+                {% if offer.contacts %}
+                <div class="vstack gap-3">
+                    {% for contact in offer.contacts %}
+                    <div>
+                        <div class="fw-semibold">{{ contact.role or 'Contact' }}</div>
+                        {% if contact.name %}<div>{{ contact.name }}</div>{% endif %}
+                        {% if contact.email %}
+                        <div class="small"><i class="bi bi-envelope"></i> <a href="mailto:{{ contact.email }}">{{ contact.email }}</a></div>
+                        {% endif %}
+                        {% if contact.phone %}<div class="small"><i class="bi bi-telephone"></i> {{ contact.phone }}</div>{% endif %}
+                        {% if contact.fax %}<div class="small"><i class="bi bi-printer"></i> {{ contact.fax }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-secondary mb-0">Aucun contact administratif renseigné.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-clock-history"></i> Suivi</h2>
+            </div>
+            <div class="card-body small">
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Première détection</span>
+                    <span>{{ offer.first_seen_at|localdt }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Dernière vérification</span>
+                    <span>{{ offer.last_checked_at|localdt }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Dernière mise à jour</span>
+                    <span>{{ offer.updated_at|localdt }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-secondary">Identifiant portail</span>
+                    <span class="ref">{{ offer.external_id }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

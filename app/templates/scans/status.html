@@ -1,0 +1,52 @@
+{% from "partials/badges.html" import scan_badge %}
+{% if scan %}
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            {{ scan_badge(scan.status) }}
+            <span class="fw-semibold">Analyse #{{ scan.id }}</span>
+            {% if scan_running %}
+            <span class="spinner-border spinner-border-sm text-primary" role="status" aria-label="Analyse en cours"></span>
+            {% endif %}
+        </div>
+        <div class="small text-secondary">
+            Lancée le {{ scan.started_at|localdt }}
+            {% if scan.finished_at %} · terminée le {{ scan.finished_at|localdt }}{% endif %}
+        </div>
+        <div class="mt-2">{{ scan.message or 'Analyse en cours…' }}</div>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="/scans/{{ scan.id }}">Détail</a>
+</div>
+<div class="row g-2 text-center small mt-3">
+    <div class="col-4 col-md-2">
+        <div class="mini-stat">{{ scan.pages }}</div>
+        <div class="text-secondary">pages</div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="mini-stat">{{ scan.candidates }}</div>
+        <div class="text-secondary">candidates</div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="mini-stat">{{ scan.new_offers }}</div>
+        <div class="text-secondary">nouvelles</div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="mini-stat">{{ scan.updated_offers }}</div>
+        <div class="text-secondary">mises à jour</div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="mini-stat">{{ scan.details_fetched }}</div>
+        <div class="text-secondary">fiches</div>
+    </div>
+    <div class="col-4 col-md-2">
+        <div class="mini-stat">{{ scan.error_count }}</div>
+        <div class="text-secondary">erreurs</div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-3">
+    <i class="bi bi-arrow-repeat fs-2 text-secondary"></i>
+    <p class="mb-1 mt-2">Aucune analyse n'a encore été exécutée.</p>
+    <p class="small text-secondary mb-0">Le planificateur lancera la première analyse à l'heure prévue.</p>
+</div>
+{% endif %}

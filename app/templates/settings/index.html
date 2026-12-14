@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow"><i class="bi bi-gear"></i> Administration</div>
+        <h1 class="page-title">Paramètres</h1>
+        <p class="page-subtitle">Planification, rétention, sauvegardes et sécurité du compte.</p>
+    </div>
+    <div class="page-actions">
+        <span class="badge text-bg-light">Fuseau : {{ timezone }}</span>
+        <span class="badge {{ 'text-bg-success' if scheduler_enabled else 'text-bg-secondary' }}">
+            Planificateur {{ 'actif' if scheduler_enabled else 'désactivé' }}
+        </span>
+    </div>
+</div>
+
+{% if not scheduler_enabled %}
+<div class="alert alert-warning">
+    <i class="bi bi-pause-circle"></i>
+    Le planificateur est désactivé par la variable <code>ENABLE_SCHEDULER=false</code>.
+    Les analyses et digests devront être lancés manuellement ou via le CLI.
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-calendar2-range"></i> Planification des analyses</h2>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/settings/scan">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="lookback_days">Profondeur du premier import (jours)</label>
+                            <input class="form-control" type="number" id="lookback_days" name="lookback_days"
+                                   min="1" max="365" value="{{ values.lookback_days }}" required>
+                            <div class="form-text">Utilisé uniquement lors du tout premier scan.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="scan_interval_hours">Intervalle entre deux analyses (heures)</label>
+                            <input class="form-control" type="number" id="scan_interval_hours" name="scan_interval_hours"
+                                   min="1" max="12" value="{{ values.scan_interval_hours }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="scan_start_hour">Heure de début</label>
+                            <input class="form-control" type="number" id="scan_start_hour" name="scan_start_hour"
+                                   min="0" max="23" value="{{ values.scan_start_hour }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="scan_end_hour">Heure de fin</label>
+                            <input class="form-control" type="number" id="scan_end_hour" name="scan_end_hour"
+                                   min="0" max="23" value="{{ values.scan_end_hour }}" required>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="scan_enabled"
+                                       name="scan_enabled" {% if values.scan_enabled == 'true' %}checked{% endif %}>
+                                <label class="form-check-label" for="scan_enabled">
+                                    Activer les analyses planifiées
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h3 class="h6"><i class="bi bi-envelope-paper"></i> Digest quotidien</h3>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="digest_hour">Heure</label>
+                            <input class="form-control" type="number" id="digest_hour" name="digest_hour"
+                                   min="0" max="23" value="{{ values.digest_hour }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="digest_minute">Minute</label>
+                            <input class="form-control" type="number" id="digest_minute" name="digest_minute"
+                                   min="0" max="59" value="{{ values.digest_minute }}" required>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch" id="digest_enabled"
+                                       name="digest_enabled" {% if values.digest_enabled == 'true' %}checked{% endif %}>
+                                <label class="form-check-label" for="digest_enabled">Activer le digest</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h3 class="h6"><i class="bi bi-database"></i> Rétention et sauvegardes</h3>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="retention_days">Conserver l'historique (jours)</label>
+                            <input class="form-control" type="number" id="retention_days" name="retention_days"
+                                   min="7" max="3650" value="{{ values.retention_days }}" required>
+                            <div class="form-text">Notifications et analyses anciennes sont purgées.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="backup_keep">Sauvegardes à conserver</label>
+                            <input class="form-control" type="number" id="backup_keep" name="backup_keep"
+                                   min="1" max="365" value="{{ values.backup_keep }}" required>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 gap-2">
+                        <div class="small text-secondary">
+                            Prochaine analyse : <strong>{{ next_scan }}</strong><br>
+                            Prochain digest : <strong>{{ next_digest }}</strong>
+                        </div>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-tools"></i> Maintenance</h2>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <form method="post" action="/settings/backup" class="h-100">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button class="btn btn-outline-primary w-100 h-100" type="submit">
+                                <i class="bi bi-download"></i><br>
+                                <span class="small">Sauvegarder la base maintenant</span>
+                            </button>
+                        </form>
+                    </div>
+                    <div class="col-md-4">
+                        <form method="post" action="/settings/cleanup" class="h-100"
+                              data-confirm="Lancer la purge des données plus anciennes que {{ values.retention_days }} jours ?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button class="btn btn-outline-secondary w-100 h-100" type="submit">
+                                <i class="bi bi-trash3"></i><br>
+                                <span class="small">Purger les anciennes données</span>
+                            </button>
+                        </form>
+                    </div>
+                    <div class="col-md-4">
+                        <form method="post" action="/settings/rescore" class="h-100">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button class="btn btn-outline-secondary w-100 h-100" type="submit">
+                                <i class="bi bi-arrow-clockwise"></i><br>
+                                <span class="small">Recalculer tous les scores</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="panel-title mb-0"><i class="bi bi-archive"></i> Sauvegardes disponibles</h2>
+                <span class="small text-secondary">{{ backup_files|length }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm app-table mb-0 align-middle">
+                    <thead>
+                        <tr><th>Fichier</th><th>Date</th><th class="text-end">Taille</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for file in backup_files %}
+                        <tr>
+                            <td class="ref small">{{ file.name }}</td>
+                            <td class="small">{{ file.modified.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="text-end small">{{ (file.size / 1024)|round(1) }} Ko</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center text-secondary py-3">Aucune sauvegarde.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-person-lock"></i> Compte administrateur</h2>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between small mb-3">
+                    <span class="text-secondary">Adresse</span>
+                    <span class="ref">{{ current_user.email }}</span>
+                </div>
+                <form method="post" action="/settings/password">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="current_password">Mot de passe actuel</label>
+                        <input class="form-control" type="password" id="current_password" name="current_password"
+                               autocomplete="current-password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password">Nouveau mot de passe</label>
+                        <input class="form-control" type="password" id="new_password" name="new_password"
+                               autocomplete="new-password" minlength="10" required>
+                        <div class="form-text">10 caractères minimum.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="confirm_password">Confirmation</label>
+                        <input class="form-control" type="password" id="confirm_password" name="confirm_password"
+                               autocomplete="new-password" minlength="10" required>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">
+                        <i class="bi bi-shield-lock"></i> Modifier le mot de passe
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card panel mb-4">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-hdd-network"></i> Environnement</h2>
+            </div>
+            <div class="card-body small">
+                <div class="d-flex justify-content-between gap-2 py-1">
+                    <span class="text-secondary">Base de données</span>
+                    <span class="ref text-end">{{ database_url }}</span>
+                </div>
+                <div class="d-flex justify-content-between gap-2 py-1">
+                    <span class="text-secondary">Dossier de données</span>
+                    <span class="ref text-end">{{ data_dir }}</span>
+                </div>
+                <div class="d-flex justify-content-between gap-2 py-1">
+                    <span class="text-secondary">User-Agent portail</span>
+                    <span class="ref text-end">{{ portal_user_agent }}</span>
+                </div>
+                <div class="d-flex justify-content-between gap-2 py-1">
+                    <span class="text-secondary">SMTP</span>
+                    {% if smtp_ready %}
+                    <span class="badge text-bg-success">Configuré</span>
+                    {% else %}
+                    <span class="badge text-bg-warning">Non configuré</span>
+                    {% endif %}
+                </div>
+                <div class="d-flex justify-content-between gap-2 py-1">
+                    <span class="text-secondary">Analyse au démarrage</span>
+                    <span>{{ 'Activée' if scan_on_startup else 'Désactivée' }}</span>
+                </div>
+                <div class="d-flex justify-content-between gap-2 py-1">
+                    <span class="text-secondary">Analyse en cours</span>
+                    <span>{{ 'Oui' if scan_running else 'Non' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card panel">
+            <div class="card-header">
+                <h2 class="panel-title mb-0"><i class="bi bi-shield-check"></i> Bonnes pratiques</h2>
+            </div>
+            <div class="card-body small">
+                <ul class="mb-0 ps-3">
+                    <li>Utilisez une clé <code>SECRET_KEY</code> longue et aléatoire.</li>
+                    <li>Activez <code>SESSION_HTTPS_ONLY=true</code> derrière HTTPS.</li>
+                    <li>Conservez les sauvegardes hors du serveur applicatif.</li>
+                    <li>Le mot de passe SMTP reste uniquement dans <code>.env</code>.</li>
+                    <li>Un seul processus applicatif doit faire tourner le planificateur.</li>
+                    <li>Respectez la limitation à une requête par seconde vers le portail.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
